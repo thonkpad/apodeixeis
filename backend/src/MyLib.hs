@@ -6,7 +6,8 @@ import Data.Text (Text)
 someFunc :: IO ()
 someFunc = putStrLn "someFunc"
 
-type ProductId = Int
+newtype ProductId = ProductId Int
+  deriving (Eq, Show, Ord)
 
 data Product = Product
   { productId :: ProductId,
@@ -26,7 +27,8 @@ data OrderItem = OrderItem
   }
   deriving (Show, Eq)
 
-type OrderId = Int
+newtype OrderId = OrderId Int
+  deriving (Eq, Show, Ord)
 
 data Order = Order
   { orderId :: OrderId,
