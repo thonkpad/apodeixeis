@@ -34,15 +34,18 @@ data Order = Order
   { orderId :: OrderId,
     orderItems :: [OrderItem]
   }
+  deriving (Eq, Show)
 
 data ReceiptItem = ReceiptItem
   { receiptProductName :: Data.Text.Text,
     receiptUnitprice :: Price,
     receiptQuantity :: Int
   }
+  deriving (Eq, Show)
 
 data Receipt = Receipt
   { receiptId :: Int,
     receiptItems :: [ReceiptItem],
     receiptTotal :: Price
   }
+  deriving (Eq, Show)
