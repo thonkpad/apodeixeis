@@ -1,4 +1,46 @@
 module MyLib (someFunc) where
 
+import Data.Map.Strict (Map)
+import Data.Text (Text)
+
 someFunc :: IO ()
 someFunc = putStrLn "someFunc"
+
+type ProductId = Int
+
+data Product = Product
+  { productId :: ProductId,
+    productName :: Data.Text.Text,
+    productPrice :: Price
+  }
+  deriving (Show, Eq)
+
+newtype Price = Price Int
+  deriving (Show, Eq, Ord)
+
+type ProductCatalog = Map ProductId Product
+
+data OrderItem = OrderItem
+  { orderProduct :: ProductId,
+    orderQuantity :: Int
+  }
+  deriving (Show, Eq)
+
+type OrderId = Int
+
+data Order = Order
+  { orderId :: OrderId,
+    orderItems :: [OrderItem]
+  }
+
+data ReceiptItem = ReceiptItem
+  { receiptProductName :: Data.Text.Text,
+    receiptUnitprice :: Price,
+    receiptQuantity :: Int
+  }
+
+data Receipt = Receipt
+  { receiptId :: Int,
+    receiptItems :: [ReceiptItem],
+    receiptTotal :: Price
+  }
