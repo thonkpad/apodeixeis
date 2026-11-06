@@ -2,6 +2,7 @@ module MyLib (someFunc) where
 
 import Data.Map.Strict (Map)
 import Data.Text (Text)
+import Data.Time (UTCTime)
 
 someFunc :: IO ()
 someFunc = putStrLn "someFunc"
@@ -46,6 +47,7 @@ data ReceiptItem = ReceiptItem
 data Receipt = Receipt
   { receiptId :: Int,
     receiptItems :: [ReceiptItem],
-    receiptTotal :: Price
+    receiptTotal :: Price,
+    receiptDate :: UTCTime
   }
   deriving (Eq, Show)
