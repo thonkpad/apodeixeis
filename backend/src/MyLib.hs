@@ -2,6 +2,7 @@
 
 module MyLib (someFunc) where
 
+import Data.Bifunctor (first)
 import Data.Map.Strict (Map)
 import Data.Monoid (Sum (..))
 import Data.Text (Text)
@@ -51,7 +52,7 @@ validateName name
 
 validatePrice :: Price -> Either ProductError Price
 validatePrice price
-  | price < 0 = Left NegativePrice
+  | price < Price 0 = Left NegativePrice
   | otherwise = Right price
 
 newtype Price = Price Int
@@ -72,13 +73,12 @@ data OrderItem = OrderItem
   }
   deriving (Show, Eq)
 
-mkOrderItem :: Int -> Int -> Either OrderError Order
-mkOrderItem rawId qty = do
-  pid <- mkProduct rawId
-  n <- validateQuantity
-  pure (OrderItem pid n)
+mkOrderItem :: ProductId -> Int -> Either OrderError OrderItem
+mkOrderItem prodId qty = do
+  n <- validateQuantity qty
+  pure (OrderItem prodId n)
 
-validateQuantity :: Int -> Either OrderError Order
+validateQuantity :: Int -> Either OrderError Int
 validateQuantity n
   | n <= 0 = Left InvalidQuantity
   | otherwise = Right n
@@ -102,7 +102,7 @@ data Order = Order
 
 mkOrder :: Int -> [OrderItem] -> Either OrderError Order
 mkOrder rawId rawItems = do
-  oid <- mkOrderId
+  oid <- mkOrderId rawId
   items <- validateItems rawItems
   pure (Order oid items)
 
@@ -117,21 +117,31 @@ data ReceiptItem = ReceiptItem
   }
   deriving (Eq, Show)
 
-mkReceiptItem :: Text -> Price -> Int -> Either OrderError ReceiptItem
-mkReceiptItem rawName rawPrice rawQty = do
-  name <- validateName rawName
-  price <- validatePrice
-  qty <- validateQuantity
-  pure (ReceiptItem name price qty)
-
 data ReceiptError
-  = InvalidReceiptId
+  = InvalidReceiptId Int
   | EmptyReceipt
   | InvalidTotalPrice
+  | ReceiptProductError ProductError
+  | ReceiptOrderError OrderError
   deriving (Eq, Show)
 
+mkReceiptItem :: Text -> Price -> Int -> Either ReceiptError ReceiptItem
+mkReceiptItem rawName rawPrice rawQty = do
+  name <- first ReceiptProductError (validateName rawName)
+  price <- first ReceiptProductError (validatePrice rawPrice)
+  qty <- first ReceiptOrderError (validateQuantity rawQty)
+  pure (ReceiptItem name price qty)
+
+newtype ReceiptId = ReceiptId Int
+  deriving (Eq, Show, Ord)
+
+mkReceiptId :: Int -> Either ReceiptError ReceiptId
+mkReceiptId i
+  | i < 0 = Left (InvalidReceiptId i)
+  | otherwise = Right (ReceiptId i)
+
 data Receipt = Receipt
-  { receiptId :: Int,
+  { receiptId :: ReceiptId,
     receiptItems :: [ReceiptItem],
     receiptTotal :: Price,
     receiptDate :: UTCTime
@@ -140,10 +150,14 @@ data Receipt = Receipt
 
 mkReceipt :: Int -> [ReceiptItem] -> UTCTime -> Either ReceiptError Receipt
 mkReceipt rawId rawItems time = do
-  rid <- validateReceiptId rawId
+  rid <- mkReceiptId rawId
   items <- validateReceiptItems rawItems
   let total = receiptTotalOf items
   pure (Receipt rid items total time)
+
+validateReceiptItems :: [ReceiptItem] -> Either ReceiptError [ReceiptItem]
+validateReceiptItems [] = Left EmptyReceipt
+validateReceiptItems rawItems = Right rawItems
 
 receiptTotalOf :: [ReceiptItem] -> Price
 receiptTotalOf = foldMap lineTotal
