@@ -60,7 +60,8 @@ library
     -- Modules exported by the library.
     exposed-modules:  MyLib,
                       Domain.Product,
-                      Domain.Order
+                      Domain.Order,
+                      Domain.Receipt
 
     -- Modules included in this library but not exported.
     -- other-modules:
