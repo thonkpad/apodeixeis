@@ -58,7 +58,9 @@ library
     import:           warnings
 
     -- Modules exported by the library.
-    exposed-modules:  MyLib, Domain.Product
+    exposed-modules:  MyLib,
+                      Domain.Product,
+                      Domain.Order
 
     -- Modules included in this library but not exported.
     -- other-modules:

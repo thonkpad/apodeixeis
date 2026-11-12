@@ -12,6 +12,60 @@ import Data.Time (UTCTime)
 someFunc :: IO ()
 someFunc = putStrLn "someFunc"
 
+newtype Price = Price Int
+  deriving (Show, Eq, Ord)
+  deriving (Semigroup, Monoid) via (Sum Int)
+
+mkPrice :: Int -> Either ProductError Price
+mkPrice n
+  | n < 0 = Left NegativePrice
+  | otherwise = Right (Price (n * 100))
+
+data ProductError
+  = InvalidProductId Int
+  | EmptyProductName
+  | NegativePrice
+  deriving (Eq, Show)
+
+newtype ProductId = ProductId Int
+  deriving (Eq, Show, Ord)
+
+mkProductId :: Int -> Either ProductError ProductId
+mkProductId n
+  | n > 0 = Right (ProductId n)
+  | otherwise = Left (InvalidProductId n)
+
+unProductId :: ProductId -> Int
+unProductId (ProductId n) = n
+
+data Product = Product
+  { productId :: ProductId,
+    productName :: Text,
+    productPrice :: Price
+  }
+  deriving (Show, Eq)
+
+mkProduct :: Int -> Text -> Price -> Either ProductError Product
+mkProduct rawId rawName price = do
+  pid <- mkProductId rawId
+  name <- validateName rawName
+  p <- validatePrice price
+  pure (Product pid name p)
+
+validateName :: Text -> Either ProductError Text
+validateName name
+  | T.null trimmed = Left EmptyProductName
+  | otherwise = Right trimmed
+  where
+    trimmed = T.strip name
+
+validatePrice :: Price -> Either ProductError Price
+validatePrice price
+  | price < Price 0 = Left NegativePrice
+  | otherwise = Right price
+
+type ProductCatalog = Map ProductId Product
+
 data OrderError
   = InvalidOrderId Int
   | InvalidQuantity
