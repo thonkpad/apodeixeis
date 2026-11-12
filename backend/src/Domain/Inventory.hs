@@ -28,7 +28,7 @@ newtype Stock = Stock (Map ProductId Int)
 mkStock :: [(ProductId, Int)] -> Either InventoryError Stock
 mkStock entries = do
   traverse_ check entries
-  pure (Stock (Map.fromListWith (+) entries))
+  pure $ Stock (Map.fromListWith (+) entries)
   where
     check (pid, n)
       | n < 0 = Left (NegativeStock pid n)
