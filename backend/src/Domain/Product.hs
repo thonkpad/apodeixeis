@@ -14,6 +14,7 @@ module Domain.Product
     productId,
     productName,
     productPrice,
+    validateName,
     ProductCatalog,
   )
 where

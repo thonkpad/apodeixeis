@@ -7,6 +7,7 @@ module Domain.Order
     mkOrderItem,
     orderProduct,
     orderQuantity,
+    validateQuantity,
     Order,
     mkOrder,
     orderId,
