@@ -18,11 +18,12 @@ module Domain.Receipt
 where
 
 import Data.Bifunctor (first)
-import Data.Semigroup (stimes)
+import Data.List.NonEmpty (NonEmpty, nonEmpty)
+import Data.Semigroup (sconcat)
 import Data.Text (Text)
 import Data.Time (UTCTime)
 import Domain.Order (OrderError, validateQuantity)
-import Domain.Product (Price, ProductError, validateName)
+import Domain.Product (Price, ProductError, scalePrice, validateName)
 
 data ReceiptItem = ReceiptItem
   { receiptProductName :: Text,
@@ -55,7 +56,7 @@ mkReceiptId i
 
 data Receipt = Receipt
   { receiptId :: ReceiptId,
-    receiptItems :: [ReceiptItem],
+    receiptItems :: NonEmpty ReceiptItem,
     receiptTotal :: Price,
     receiptDate :: UTCTime
   }
@@ -68,12 +69,11 @@ mkReceipt rawId rawItems time = do
   let total = receiptTotalOf items
   pure (Receipt rid items total time)
 
-validateReceiptItems :: [ReceiptItem] -> Either ReceiptError [ReceiptItem]
-validateReceiptItems [] = Left EmptyReceipt
-validateReceiptItems rawItems = Right rawItems
+validateReceiptItems :: [ReceiptItem] -> Either ReceiptError (NonEmpty ReceiptItem)
+validateReceiptItems = maybe (Left EmptyReceipt) Right . nonEmpty
 
-receiptTotalOf :: [ReceiptItem] -> Price
-receiptTotalOf = foldMap lineTotal
+receiptTotalOf :: NonEmpty ReceiptItem -> Price
+receiptTotalOf = sconcat . fmap lineTotal
 
 lineTotal :: ReceiptItem -> Price
-lineTotal (ReceiptItem _ unit qty) = stimes qty unit
+lineTotal (ReceiptItem _ unit qty) = scalePrice qty unit

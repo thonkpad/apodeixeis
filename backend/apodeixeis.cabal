@@ -62,7 +62,8 @@ library
                       Domain.Product,
                       Domain.Order,
                       Domain.Receipt,
-                      Domain.Inventory
+                      Domain.Inventory,
+
 
     -- Modules included in this library but not exported.
     -- other-modules:

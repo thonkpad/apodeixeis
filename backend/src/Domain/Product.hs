@@ -9,6 +9,7 @@ module Domain.Product
     mkPriceFromCents,
     mkPriceFromUnits,
     priceCents,
+    scalePrice,
     Product,
     mkProduct,
     productId,
@@ -38,6 +39,9 @@ mkPriceFromUnits = mkPriceFromCents . (* 100)
 
 priceCents :: Price -> Int
 priceCents (Price n) = n
+
+scalePrice :: Int -> Price -> Price
+scalePrice n (Price p) = Price $ n * p
 
 data ProductError
   = InvalidProductId Int
