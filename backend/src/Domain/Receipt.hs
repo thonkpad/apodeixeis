@@ -22,12 +22,13 @@ import Data.List.NonEmpty (NonEmpty, nonEmpty)
 import Data.Semigroup (sconcat)
 import Data.Text (Text)
 import Data.Time (UTCTime)
+import Domain.Money (Money, scaleMoney)
 import Domain.Order (OrderError, validateQuantity)
-import Domain.Product (Price, ProductError, scalePrice, validateName)
+import Domain.Product (ProductError, validateName)
 
 data ReceiptItem = ReceiptItem
   { receiptProductName :: Text,
-    receiptUnitPrice :: Price,
+    receiptUnitPrice :: Money,
     receiptQuantity :: Int
   }
   deriving (Eq, Show)
@@ -40,7 +41,7 @@ data ReceiptError
   | ReceiptOrderError OrderError
   deriving (Eq, Show)
 
-mkReceiptItem :: Text -> Price -> Int -> Either ReceiptError ReceiptItem
+mkReceiptItem :: Text -> Money -> Int -> Either ReceiptError ReceiptItem
 mkReceiptItem rawName price rawQty = do
   name <- first ReceiptProductError (validateName rawName)
   qty <- first ReceiptOrderError (validateQuantity rawQty)
@@ -57,7 +58,7 @@ mkReceiptId i
 data Receipt = Receipt
   { receiptId :: ReceiptId,
     receiptItems :: NonEmpty ReceiptItem,
-    receiptTotal :: Price,
+    receiptTotal :: Money,
     receiptDate :: UTCTime
   }
   deriving (Eq, Show)
@@ -72,8 +73,9 @@ mkReceipt rawId rawItems time = do
 validateReceiptItems :: [ReceiptItem] -> Either ReceiptError (NonEmpty ReceiptItem)
 validateReceiptItems = maybe (Left EmptyReceipt) Right . nonEmpty
 
-receiptTotalOf :: NonEmpty ReceiptItem -> Price
+receiptTotalOf :: NonEmpty ReceiptItem -> Money
 receiptTotalOf = sconcat . fmap lineTotal
 
-lineTotal :: ReceiptItem -> Price
-lineTotal (ReceiptItem _ unit qty) = scalePrice qty unit
+lineTotal :: ReceiptItem -> Money
+lineTotal (ReceiptItem _ unit qty) =
+  scaleMoney (toInteger qty) unit
