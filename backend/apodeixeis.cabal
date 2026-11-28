@@ -116,7 +116,8 @@ test-suite apodeixeis-test
     default-language: GHC2024
 
     -- Modules included in this executable, other than Main.
-    other-modules: Domain.MoneyTest
+    other-modules: Domain.MoneyTest,
+                   Domain.ProductTest
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:
