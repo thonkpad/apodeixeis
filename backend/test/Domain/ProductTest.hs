@@ -1,5 +1,9 @@
+{-# LANGUAGE OverloadedStrings #-}
+
 module Domain.ProductTest (spec) where
 
+import Data.Either (isRight)
+import Domain.Money (mkMoneyFromPesos)
 import Domain.Product
 import Test.Hspec
 
@@ -10,5 +14,18 @@ spec = do
       mkProductId 0 `shouldBe` Left (InvalidProductId 0)
 
     it "can't be negative" $ do
-      let neg = (-1)
+      let neg = (-67)
       mkProductId neg `shouldBe` Left (InvalidProductId neg)
+
+  describe "unProductId" $ do
+    it "reverts to raw int" $
+      case mkProductId 67 of
+        Left err -> expectationFailure (show err)
+        Right pid -> unProductId pid `shouldBe` 67
+
+  describe "mkProduct" $ do
+    it "creates a valid product" $
+      case mkMoneyFromPesos 27 of
+        Left err -> expectationFailure (show err)
+        Right price ->
+          mkProduct 5 "bread" price `shouldSatisfy` isRight
