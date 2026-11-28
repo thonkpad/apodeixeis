@@ -12,3 +12,9 @@ spec = do
 
     it "fails on ints <= 0" $ do
       mkOrderId (-5) `shouldSatisfy` isLeft
+
+  describe "unOrderId" $ do
+    it "reverts OrderId to raw Int" $ do
+      case mkOrderId 5 of
+        Left err -> expectationFailure (show err)
+        Right oid -> unOrderId oid `shouldBe` 5
