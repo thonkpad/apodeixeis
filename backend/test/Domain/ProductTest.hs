@@ -2,7 +2,7 @@
 
 module Domain.ProductTest (spec) where
 
-import Data.Either (isRight)
+import Data.Either (isLeft, isRight)
 import Domain.Money (mkMoneyFromPesos)
 import Domain.Product
 import Test.Hspec
@@ -29,3 +29,10 @@ spec = do
         Left err -> expectationFailure (show err)
         Right price ->
           mkProduct 5 "bread" price `shouldSatisfy` isRight
+
+  describe "validateName" $ do
+    it "checks for empty strings" $ do
+      validateName "" `shouldSatisfy` isLeft
+
+    it "trims extra whitespaces" $ do
+      validateName " emily  " `shouldBe` Right "emily"
