@@ -13,4 +13,4 @@ main = do
   prod <- testSpec "Product" ProductTest.spec
   order <- testSpec "Order" OrderTest.spec
   receipt <- testSpec "Receipt" ReceiptTest.spec
-  defaultMain (testGroup "Domain" [money, prod, order])
+  defaultMain (testGroup "Domain" [money, prod, order, receipt])
