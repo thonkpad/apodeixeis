@@ -1,4 +1,4 @@
-module ReceiptTest (spec) where
+module Domain.ReceiptTest (spec) where
 
 import Domain.Receipt
 import Test.Hspec
