@@ -139,4 +139,5 @@ test-suite apodeixeis-test
         apodeixeis,
         hspec,
         tasty,
-        tasty-hspec
+        tasty-hspec,
+        time
