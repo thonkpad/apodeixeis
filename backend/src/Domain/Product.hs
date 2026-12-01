@@ -5,6 +5,7 @@ module Domain.Product
     unProductId,
     Product,
     mkProduct,
+    updatePrice,
     productId,
     productName,
     productPrice,
@@ -16,7 +17,7 @@ where
 import Data.Map.Strict (Map)
 import Data.Text (Text)
 import Data.Text qualified as T
-import Domain.Money (Money)
+import Domain.Money (Money, MoneyError (..))
 
 data ProductError
   = InvalidProductId Int
@@ -53,5 +54,10 @@ validateName name
   | otherwise = Right trimmed
   where
     trimmed = T.strip name
+
+updatePrice :: Product -> Money -> Either MoneyError Product
+updatePrice prod newPrice
+  | newPrice < mempty = Left NegativeMoney
+  | otherwise = Right $ prod {productPrice = newPrice}
 
 type ProductCatalog = Map ProductId Product
