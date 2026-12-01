@@ -1,0 +1,8 @@
+cradle:
+  cabal:
+    - path: "src"
+      component: "lib:apodeixeis"
+    - path: "test"
+      component: "test:apodeixeis-test"
+    - path: "app"
+      component: "exe:apodeixeis"
