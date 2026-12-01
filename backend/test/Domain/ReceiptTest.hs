@@ -2,9 +2,10 @@
 
 module Domain.ReceiptTest (spec) where
 
+import Data.Either
 import Domain.Money (Money, mkMoneyFromPesos)
-import Domain.Product (ProductError (..))
 import Domain.Order (OrderError (..))
+import Domain.Product (ProductError (..))
 import Domain.Receipt
 import Test.Hspec
 
@@ -36,3 +37,10 @@ spec = do
     it "rejects a negative quantity" $ do
       mkReceiptItem "algo" testMoney (-1)
         `shouldBe` Left (ReceiptOrderError InvalidQuantity)
+
+  describe "mkReceiptId" $ do
+    it "creates a valid ReceiptId" $ do
+      mkReceiptId 1 `shouldSatisfy` isRight
+
+    it "rejects a negative int" $ do
+      mkReceiptId (-1) `shouldBe` Left (InvalidReceiptId (-1))
