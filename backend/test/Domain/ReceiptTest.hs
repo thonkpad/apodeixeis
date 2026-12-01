@@ -3,6 +3,8 @@
 module Domain.ReceiptTest (spec) where
 
 import Domain.Money (Money, mkMoneyFromPesos)
+import Domain.Product (ProductError (..))
+import Domain.Order (OrderError (..))
 import Domain.Receipt
 import Test.Hspec
 
@@ -22,3 +24,15 @@ spec = do
           receiptProductName item `shouldBe` "algo"
           receiptUnitPrice item `shouldBe` testMoney
           receiptQuantity item `shouldBe` 25
+
+    it "rejects a blank product name" $ do
+      mkReceiptItem "   " testMoney 25
+        `shouldBe` Left (ReceiptProductError EmptyProductName)
+
+    it "rejects a zero quantity" $ do
+      mkReceiptItem "algo" testMoney 0
+        `shouldBe` Left (ReceiptOrderError InvalidQuantity)
+
+    it "rejects a negative quantity" $ do
+      mkReceiptItem "algo" testMoney (-1)
+        `shouldBe` Left (ReceiptOrderError InvalidQuantity)
