@@ -52,16 +52,46 @@ newtype Money = Money Integer
 data MoneyError = NegativeMoney
   deriving (Eq, Show)
 
+-- | Build a 'Money' value from a raw 'Integer'.
+--
+-- Returns 'NegativeMoney' if the amount is below zero. Zero is allowed.
+--
+-- >>> mkMoneyFromCentavos 250
+-- Right (Money 250)
+--
+-- >>> mkMoneyFromCentavos 0
+-- Right (Money 0)
+--
+-- >>> mkMoneyFromCentavos (-1)
+-- Left NegativeMoney
 mkMoneyFromCentavos :: Integer -> Either MoneyError Money
 mkMoneyFromCentavos amount
   | amount < 0 = Left NegativeMoney
   | otherwise = Right $ Money amount
 
+-- | Multiplies a number by 100 (to turn into cents) and
+-- constructs a `Money` value.
+-- Returns 'NegativeMoney' if the amount is below zero. For amounts with a
+-- fractional part, use 'mkMoneyFromCentavos'.
+--
+-- >>> mkMoneyFromPesos 5
+-- Right (Money 500)
+--
+-- >>> mkMoneyFromPesos (-5)
+-- Left NegativeMoney
 mkMoneyFromPesos :: Integer -> Either MoneyError Money
 mkMoneyFromPesos = mkMoneyFromCentavos . (* 100)
 
+-- | Turns a 'Money' instance back to raw 'Integer'.
+--
+-- >>> centavos <$> mkMoneyFromPesos 5
+-- Right 500
 centavos :: Money -> Integer
 centavos (Money amount) = amount
 
+-- | Multiply a '(Money amount)' by a quantity
+--
+-- >>> scaleMoney 3 <$> mkMoneyFromCentavos 250
+-- Right (Money 750)
 scaleMoney :: Integer -> Money -> Money
 scaleMoney quantity (Money amount) = Money (quantity * amount)
