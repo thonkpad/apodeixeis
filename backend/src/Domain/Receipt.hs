@@ -1,12 +1,25 @@
+-- |
+-- Module : Domain.Receipt
+-- Description : Modeling receipts for completed orders
+--
+-- A 'Receipt' records the purchased items, their prices, the total, and the
+-- time of purchase. Its total is calculated from its items.
 module Domain.Receipt
-  ( ReceiptError (..),
+  ( -- * Errors
+    ReceiptError (..),
+
+    -- * ReceiptItem
     ReceiptItem,
     mkReceiptItem,
     receiptProductName,
     receiptUnitPrice,
     receiptQuantity,
+
+    -- * ReceiptId
     ReceiptId,
     mkReceiptId,
+
+    -- * Receipt
     Receipt,
     mkReceipt,
     receiptId,
@@ -26,6 +39,7 @@ import Domain.Money (Money, scaleMoney)
 import Domain.Order (OrderError, validateQuantity)
 import Domain.Product (ProductError, validateName)
 
+-- | A product name, unit price, and quantity recorded on a receipt.
 data ReceiptItem = ReceiptItem
   { receiptProductName :: Text,
     receiptUnitPrice :: Money,
@@ -33,6 +47,7 @@ data ReceiptItem = ReceiptItem
   }
   deriving (Eq, Show)
 
+-- | Errors returned when constructing receipt IDs, items, or receipts.
 data ReceiptError
   = InvalidReceiptId Int
   | EmptyReceipt
@@ -41,20 +56,30 @@ data ReceiptError
   | ReceiptOrderError OrderError
   deriving (Eq, Show)
 
+-- | Create a receipt item, validating its product name and quantity.
+--
+-- Returns a wrapped product or order validation error if either is invalid.
 mkReceiptItem :: Text -> Money -> Int -> Either ReceiptError ReceiptItem
 mkReceiptItem rawName price rawQty = do
   name <- first ReceiptProductError (validateName rawName)
   qty <- first ReceiptOrderError (validateQuantity rawQty)
   pure (ReceiptItem name price qty)
 
+-- | A non-negative numeric identifier for a receipt.
+--
+-- Construct values with 'mkReceiptId'.
 newtype ReceiptId = ReceiptId Int
   deriving (Eq, Show, Ord)
 
+-- | Create a 'ReceiptId' from a raw 'Int'.
+--
+-- Returns 'InvalidReceiptId' if the value is negative; zero is allowed.
 mkReceiptId :: Int -> Either ReceiptError ReceiptId
 mkReceiptId i
   | i < 0 = Left (InvalidReceiptId i)
   | otherwise = Right (ReceiptId i)
 
+-- | A completed receipt with at least one item and its calculated total.
 data Receipt = Receipt
   { receiptId :: ReceiptId,
     receiptItems :: NonEmpty ReceiptItem,
@@ -63,6 +88,10 @@ data Receipt = Receipt
   }
   deriving (Eq, Show)
 
+-- | Create a receipt from its ID, items, and purchase time.
+--
+-- Fails for a negative ID or an empty item list. The total is calculated
+-- from the supplied items.
 mkReceipt :: Int -> [ReceiptItem] -> UTCTime -> Either ReceiptError Receipt
 mkReceipt rawId rawItems time = do
   rid <- mkReceiptId rawId
@@ -70,12 +99,15 @@ mkReceipt rawId rawItems time = do
   let total = receiptTotalOf items
   pure (Receipt rid items total time)
 
+-- | Ensure a receipt has at least one item.
 validateReceiptItems :: [ReceiptItem] -> Either ReceiptError (NonEmpty ReceiptItem)
 validateReceiptItems = maybe (Left EmptyReceipt) Right . nonEmpty
 
+-- | Sum the line totals for all receipt items.
 receiptTotalOf :: NonEmpty ReceiptItem -> Money
 receiptTotalOf = sconcat . fmap lineTotal
 
+-- | Calculate an item's total price by multiplying its unit price by its quantity.
 lineTotal :: ReceiptItem -> Money
 lineTotal (ReceiptItem _ unit qty) =
   scaleMoney (toInteger qty) unit
