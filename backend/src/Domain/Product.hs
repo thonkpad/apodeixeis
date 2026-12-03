@@ -24,6 +24,7 @@ module Domain.Product
     Product,
     mkProduct,
     updatePrice,
+    updateName,
     productId,
     productName,
     productPrice,
@@ -105,7 +106,7 @@ validateName name
   where
     trimmed = T.strip name
 
--- | Change the price of an existing product
+-- | Change the price of an existing product.
 --
 -- >>> Right price <- pure $ mkMoneyFromPesos 25
 -- >>> Right p <- pure $ mkProduct 1 "  algo  " (fromRight mempty $ mkMoneyFromPesos 50)
@@ -115,5 +116,9 @@ updatePrice :: Product -> Money -> Either MoneyError Product
 updatePrice prod newPrice
   | newPrice < mempty = Left NegativeMoney
   | otherwise = Right $ prod {productPrice = newPrice}
+
+-- | Change the name of an existing product.
+updateName :: Product -> Text -> Either ProductError Product
+updateName prod newName = (\name -> prod {productName = name}) <$> validateName newName
 
 type ProductCatalog = Map ProductId Product
