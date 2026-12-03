@@ -94,4 +94,4 @@ centavos (Money amount) = amount
 -- >>> scaleMoney 3 <$> mkMoneyFromCentavos 250
 -- Right (Money 750)
 scaleMoney :: Integer -> Money -> Money
-scaleMoney quantity (Money amount) = Money (quantity * amount)
+scaleMoney quantity (Money amount) = Money (toInteger quantity * amount)
