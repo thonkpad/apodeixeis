@@ -44,9 +44,13 @@ data OrderError
   | EmptyOrder
   deriving (Eq, Show)
 
--- | A product and the quantity ordered.
+-- | A product identifier and the quantity ordered.
 --
--- Constructed via 'mkOrderItem'.
+-- Constructed via 'mkOrderItem'. An 'OrderItem' deliberately stores only a
+-- 'ProductId'; it does not retain the product name or price. Code that turns
+-- an order into a completed sale must resolve the product and capture the
+-- relevant details in the receipt at that time. This means an 'Order' alone
+-- is not a historical record of what was sold.
 data OrderItem = OrderItem
   { orderProduct :: ProductId,
     orderQuantity :: Int

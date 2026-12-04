@@ -4,6 +4,9 @@
 --
 -- A 'Receipt' records the purchased items, their prices, the total, and the
 -- time of purchase. Its total is calculated from its items.
+--
+-- Receipts are meant to be printed on a receipt printer
+-- implementing the ESC/POS protocol.
 module Domain.Receipt
   ( -- * Errors
     ReceiptError (..),
@@ -40,6 +43,13 @@ import Domain.Order (OrderError, validateQuantity)
 import Domain.Product (ProductError, validateName)
 
 -- | A product name, unit price, and quantity recorded on a receipt.
+--
+-- These are value snapshots rather than references to the current product
+-- catalog. When completing a sale, build receipt items from the product
+-- details and prices that apply to that sale. Keeping those values here lets
+-- a receipt retain what was sold even if the product is renamed or repriced
+-- later. 'OrderItem' contains only a product ID and quantity, so this
+-- conversion must be performed by the application or sale workflow.
 data ReceiptItem = ReceiptItem
   { receiptProductName :: Text,
     receiptUnitPrice :: Money,
