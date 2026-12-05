@@ -64,6 +64,7 @@ library
                       Domain.Receipt,
                       Domain.Inventory,
                       Domain.Money,
+                      Db.Connection
 
 
     -- Modules included in this library but not exported.
@@ -77,6 +78,8 @@ library
                       text,
                       containers,
                       time,
+                      beam-core,
+                      beam-postgres
 
     -- Directories containing source files.
     hs-source-dirs:   src
