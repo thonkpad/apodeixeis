@@ -79,7 +79,9 @@ library
                       containers,
                       time,
                       beam-core,
-                      beam-postgres
+                      beam-postgres,
+                      postgresql-simple,
+                      bytestring
 
     -- Directories containing source files.
     hs-source-dirs:   src
