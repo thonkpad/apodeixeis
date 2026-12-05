@@ -1,5 +1,6 @@
 module Main (main) where
 
+import Db.ConnectionTest qualified as ConnectionTest
 import Domain.MoneyTest qualified as MoneyTest
 import Domain.OrderTest qualified as OrderTest
 import Domain.ProductTest qualified as ProductTest
@@ -13,4 +14,12 @@ main = do
   prod <- testSpec "Product" ProductTest.spec
   order <- testSpec "Order" OrderTest.spec
   receipt <- testSpec "Receipt" ReceiptTest.spec
-  defaultMain (testGroup "Domain" [money, prod, order, receipt])
+  defaultMain
+    ( testGroup
+        "Domain"
+        [ money,
+          prod,
+          order,
+          receipt
+        ]
+    )

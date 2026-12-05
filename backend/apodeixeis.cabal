@@ -125,7 +125,8 @@ test-suite apodeixeis-test
     other-modules: Domain.MoneyTest,
                    Domain.ProductTest,
                    Domain.OrderTest,
-                   Domain.ReceiptTest
+                   Domain.ReceiptTest,
+                   Db.ConnectionTest
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:
@@ -146,4 +147,5 @@ test-suite apodeixeis-test
         hspec,
         tasty,
         tasty-hspec,
-        time
+        time,
+        postgresql-simple
