@@ -14,12 +14,14 @@ main = do
   prod <- testSpec "Product" ProductTest.spec
   order <- testSpec "Order" OrderTest.spec
   receipt <- testSpec "Receipt" ReceiptTest.spec
+  dbConnect <- testSpec "Database connection" ConnectionTest.spec
   defaultMain
     ( testGroup
         "Domain"
         [ money,
           prod,
           order,
-          receipt
+          receipt,
+          dbConnect
         ]
     )

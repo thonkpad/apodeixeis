@@ -146,6 +146,6 @@ test-suite apodeixeis-test
         apodeixeis,
         hspec,
         tasty,
-        tasty-hspec,
+        tasty-hspec >=1.2.0.4 && <1.3,
         time,
         postgresql-simple
