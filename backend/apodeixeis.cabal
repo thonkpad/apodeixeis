@@ -81,7 +81,8 @@ library
                       beam-core,
                       beam-postgres,
                       postgresql-simple,
-                      bytestring
+                      bytestring,
+                      resource-pool
 
     -- Directories containing source files.
     hs-source-dirs:   src
