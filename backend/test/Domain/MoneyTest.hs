@@ -1,7 +1,11 @@
 module Domain.MoneyTest (spec) where
 
 import Domain.Money
+import Domain.Quantity (mkQuantity)
 import Test.Hspec
+
+expectRight :: (Show e) => Either e a -> a
+expectRight = either (error . ("Invalid test fixture: " ++) . show) id
 
 spec :: Spec
 spec = do
@@ -25,7 +29,6 @@ spec = do
 
   describe "scaleMoney" $ do
     it "multiplies by a quantity" $ do
-      case mkMoneyFromCentavos 2499 of
-        Left err -> expectationFailure (show err)
-        Right money ->
-          centavos (scaleMoney 3 money) `shouldBe` 7497
+      let money = expectRight (mkMoneyFromCentavos 2499)
+          quantity = expectRight (mkQuantity 3)
+      centavos (scaleMoney quantity money) `shouldBe` 7497

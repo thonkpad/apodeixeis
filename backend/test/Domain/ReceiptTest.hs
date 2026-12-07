@@ -8,6 +8,7 @@ import Data.Time (UTCTime (..), fromGregorian, secondsToDiffTime)
 import Domain.Money (Money, centavos, mkMoneyFromPesos)
 import Domain.Order (OrderError (..))
 import Domain.Product (ProductError (..))
+import Domain.Quantity (quantityToInt)
 import Domain.Receipt
 import Test.Hspec
 
@@ -40,7 +41,7 @@ spec = do
         Right item -> do
           receiptProductName item `shouldBe` "algo"
           receiptUnitPrice item `shouldBe` testMoney
-          receiptQuantity item `shouldBe` 25
+          quantityToInt (receiptQuantity item) `shouldBe` 25
 
     it "rejects a blank product name" $ do
       mkReceiptItem "   " testMoney 25
