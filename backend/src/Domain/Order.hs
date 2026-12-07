@@ -7,7 +7,7 @@
 --
 -- = Invariants
 --
--- An 'OrderItem' must have a quanity >= 1.
+-- An 'OrderItem' must have a quantity >= 1.
 --
 -- An 'OrderId' must be a number >= 1.
 --
@@ -37,6 +37,7 @@ module Domain.Order
 where
 
 import Domain.Product (ProductId)
+import Domain.Quantity (Quantity, mkQuantity)
 
 data OrderError
   = InvalidOrderId Int
@@ -53,7 +54,7 @@ data OrderError
 -- is not a historical record of what was sold.
 data OrderItem = OrderItem
   { orderProduct :: ProductId,
-    orderQuantity :: Int
+    orderQuantity :: Quantity
   }
   deriving (Show, Eq)
 
@@ -65,13 +66,13 @@ mkOrderItem prodId qty = do
   n <- validateQuantity qty
   pure (OrderItem prodId n)
 
--- | Check that a quantity is positive.
+-- | Validate that a quantity is positive and return it as a 'Quantity'.
 --
 -- Returns 'InvalidQuantity' for zero or negative values.
-validateQuantity :: Int -> Either OrderError Int
-validateQuantity n
-  | n <= 0 = Left InvalidQuantity
-  | otherwise = Right n
+validateQuantity :: Int -> Either OrderError Quantity
+validateQuantity n = case mkQuantity n of
+  Left _ -> Left InvalidQuantity
+  Right quantity -> Right quantity
 
 -- | A positive numeric identifier for an order.
 --

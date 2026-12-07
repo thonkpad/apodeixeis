@@ -41,6 +41,7 @@ import Data.Time (UTCTime)
 import Domain.Money (Money, scaleMoney)
 import Domain.Order (OrderError, validateQuantity)
 import Domain.Product (ProductError, validateName)
+import Domain.Quantity (Quantity)
 
 -- | A product name, unit price, and quantity recorded on a receipt.
 --
@@ -53,7 +54,7 @@ import Domain.Product (ProductError, validateName)
 data ReceiptItem = ReceiptItem
   { receiptProductName :: Text,
     receiptUnitPrice :: Money,
-    receiptQuantity :: Int
+    receiptQuantity :: Quantity
   }
   deriving (Eq, Show)
 
@@ -120,4 +121,4 @@ receiptTotalOf = sconcat . fmap lineTotal
 -- | Calculate an item's total price by multiplying its unit price by its quantity.
 lineTotal :: ReceiptItem -> Money
 lineTotal (ReceiptItem _ unit qty) =
-  scaleMoney (toInteger qty) unit
+  scaleMoney qty unit

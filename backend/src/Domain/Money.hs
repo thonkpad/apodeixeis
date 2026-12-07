@@ -38,6 +38,7 @@ module Domain.Money
 where
 
 import Data.Monoid (Sum (..))
+import Domain.Quantity
 
 -- | A non-negative amount of money, stored as an integer number of centavos.
 --
@@ -89,9 +90,14 @@ mkMoneyFromPesos = mkMoneyFromCentavos . (* 100)
 centavos :: Money -> Integer
 centavos (Money amount) = amount
 
--- | Multiply a '(Money amount)' by a quantity
+-- | Multiply a 'Money' amount by a 'Quantity'.
 --
--- >>> scaleMoney 3 <$> mkMoneyFromCentavos 250
--- Right (Money 750)
-scaleMoney :: Integer -> Money -> Money
-scaleMoney quantity (Money amount) = Money (toInteger quantity * amount)
+-- Because a 'Quantity' is always positive, the result always satisfies the
+-- 'Money' non-negativity invariant.
+--
+-- >>> let q = either (error . show) id (mkQuantity 3)
+-- >>> centavos (scaleMoney q (either (error . show) id (mkMoneyFromCentavos 250)))
+-- 750
+scaleMoney :: Quantity -> Money -> Money
+scaleMoney quantity (Money amount) =
+  Money (toInteger (quantityToInt quantity) * amount)
