@@ -64,6 +64,7 @@ library
                       Domain.Receipt,
                       Domain.Inventory,
                       Domain.Money,
+                      Domain.Quantity,
 
 
     -- Modules included in this library but not exported.
@@ -119,7 +120,8 @@ test-suite apodeixeis-test
     other-modules: Domain.MoneyTest,
                    Domain.ProductTest,
                    Domain.OrderTest,
-                   Domain.ReceiptTest
+                   Domain.ReceiptTest,
+                   Domain.QuantityTest
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:
