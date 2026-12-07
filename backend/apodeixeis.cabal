@@ -121,7 +121,8 @@ test-suite apodeixeis-test
                    Domain.ProductTest,
                    Domain.OrderTest,
                    Domain.ReceiptTest,
-                   Domain.QuantityTest
+                   Domain.QuantityTest,
+                   Domain.InventoryTest
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:

@@ -6,8 +6,8 @@
 --
 -- = Invariant
 --
--- A 'ProductId' number can't be greater 1. The 'ProductId' must
--- be constructed from 'mkProductId'.
+-- A 'ProductId' must be at least 1. The 'ProductId' must be constructed from
+-- 'mkProductId'.
 --
 -- Instances of 'Product' can't have empty names. The 'Product'
 -- is constructed from 'mkProduct'.
@@ -85,9 +85,9 @@ data Product = Product
 --
 -- The inputs are validated through 'mkProductId' and 'validateName'.
 --
--- >>> mkProduct 1 "  algo  " (fromRight mempty $ mkMoneyFromPesos 50)
+-- >>> mkProduct 1 (T.pack "  algo  ") (money 50)
 -- Right (Product {productId = ProductId 1, productName = "algo", productPrice = Money 5000})
--- >>> mkProduct 1 "" (fromRight mempty $ mkMoneyFromPesos 50)
+-- >>> mkProduct 1 (T.pack "") (money 50)
 -- Left EmptyProductName
 mkProduct :: Int -> Text -> Money -> Either ProductError Product
 mkProduct rawId rawName price = do
@@ -108,9 +108,8 @@ validateName name
 
 -- | Change the price of an existing product.
 --
--- >>> Right price <- pure $ mkMoneyFromPesos 25
--- >>> Right p <- pure $ mkProduct 1 "  algo  " (fromRight mempty $ mkMoneyFromPesos 50)
--- >>> updatePrice p price
+-- >>> let p = either (error . show) id (mkProduct 1 (T.pack "  algo  ") (money 50))
+-- >>> updatePrice p (money 25)
 -- Right (Product {productId = ProductId 1, productName = "algo", productPrice = Money 2500})
 updatePrice :: Product -> Money -> Either MoneyError Product
 updatePrice prod newPrice
@@ -122,3 +121,8 @@ updateName :: Product -> Text -> Either ProductError Product
 updateName prod newName = (\name -> prod {productName = name}) <$> validateName newName
 
 type ProductCatalog = Map ProductId Product
+
+-- $setup
+-- >>> import Data.Either (fromRight)
+-- >>> import Domain.Money (mkMoneyFromPesos)
+-- >>> let money = fromRight mempty . mkMoneyFromPesos

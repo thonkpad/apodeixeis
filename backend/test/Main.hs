@@ -1,5 +1,6 @@
 module Main (main) where
 
+import Domain.InventoryTest qualified as InventoryTest
 import Domain.MoneyTest qualified as MoneyTest
 import Domain.OrderTest qualified as OrderTest
 import Domain.ProductTest qualified as ProductTest
@@ -15,4 +16,6 @@ main = do
   order <- testSpec "Order" OrderTest.spec
   receipt <- testSpec "Receipt" ReceiptTest.spec
   quantity <- testSpec "Quantity" QuantityTest.spec
-  defaultMain (testGroup "Domain" [money, prod, order, receipt, quantity])
+  inventory <- testSpec "Inventory" InventoryTest.spec
+  defaultMain
+    (testGroup "Domain" [money, prod, order, receipt, quantity, inventory])
