@@ -16,12 +16,8 @@ main = do
   receipt <- testSpec "Receipt" ReceiptTest.spec
   dbConnect <- testSpec "Database connection" ConnectionTest.spec
   defaultMain
-    ( testGroup
-        "Domain"
-        [ money,
-          prod,
-          order,
-          receipt,
-          dbConnect
+    ( testGroup "Tests"
+        [ testGroup "Domain" [money, prod, order, receipt],
+          testGroup "Database" [dbConnect]
         ]
     )
