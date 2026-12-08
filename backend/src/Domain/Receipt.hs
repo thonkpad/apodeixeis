@@ -2,8 +2,9 @@
 -- Module : Domain.Receipt
 -- Description : Modeling receipts for completed orders
 --
--- A 'Receipt' records the purchased items, their prices, the total, and the
--- time of purchase. Its total is calculated from its items.
+-- A 'Receipt' records the order it was issued for, the purchased items, their
+-- prices, the total, and the time of purchase. Its total is calculated from
+-- its items.
 --
 -- Receipts are meant to be printed on a receipt printer
 -- implementing the ESC/POS protocol.
@@ -28,6 +29,7 @@ module Domain.Receipt
     -- * Receipt
     Receipt,
     mkReceipt,
+    receiptOrder,
     receiptItems,
     receiptTotal,
     receiptDate,
@@ -92,7 +94,7 @@ data Receipt = Receipt
   }
   deriving (Eq, Show)
 
--- | Create a receipt from its items and purchase time.
+-- | Create a receipt for a stored order from its items and purchase time.
 --
 -- Fails for an empty item list. The total is calculated from the supplied
 -- items.

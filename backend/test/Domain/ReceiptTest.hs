@@ -4,7 +4,9 @@ module Domain.ReceiptTest (spec) where
 
 import Data.List.NonEmpty qualified as NE
 import Data.Time (UTCTime (..), fromGregorian, secondsToDiffTime)
+import Domain.Id.Internal (mkId)
 import Domain.Money (Money, centavos, mkMoneyFromPesos)
+import Domain.Order (OrderId)
 import Domain.Product (ProductError (..))
 import Domain.Quantity (QuantityError (..), quantityToInt)
 import Domain.Receipt
@@ -17,6 +19,9 @@ testMoney, testMoney1, testMoney2 :: Money
 testMoney = expectRight $ mkMoneyFromPesos 67
 testMoney1 = expectRight $ mkMoneyFromPesos 69
 testMoney2 = expectRight $ mkMoneyFromPesos 420
+
+testOrderId :: OrderId
+testOrderId = expectRight (mkId 1)
 
 testTime :: UTCTime
 testTime =
@@ -55,12 +60,13 @@ spec = do
 
   describe "mkReceipt" $ do
     it "creates a correct receipt" $ do
-      case mkReceipt testReceiptItemList testTime of
+      case mkReceipt testOrderId testReceiptItemList testTime of
         Left err -> expectationFailure (show err)
         Right receipt -> do
+          receiptOrder receipt `shouldBe` testOrderId
           receiptItems receipt `shouldBe` NE.fromList testReceiptItemList
           receiptDate receipt `shouldBe` testTime
           centavos (receiptTotal receipt) `shouldBe` 454500
 
     it "rejects an empty item list" $ do
-      mkReceipt [] testTime `shouldBe` Left EmptyReceipt
+      mkReceipt testOrderId [] testTime `shouldBe` Left EmptyReceipt
