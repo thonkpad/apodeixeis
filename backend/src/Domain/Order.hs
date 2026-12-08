@@ -5,11 +5,13 @@
 -- An 'Order' is a collection of 'OrderItem's. An 'OrderItem' is
 -- a specific 'Product' (via its 'ProductId') and its quantity.
 --
+-- An order's identifier is not part of the order itself: a stored order is
+-- an @'Domain.Id.Entity' Order@, which pairs it with its 'OrderId' (see
+-- "Domain.Id").
+--
 -- = Invariants
 --
 -- An 'OrderItem' must have a quantity >= 1.
---
--- An 'OrderId' must be a number >= 1.
 --
 -- 'Order' instances cannot be empty.
 module Domain.Order
@@ -18,8 +20,6 @@ module Domain.Order
 
     -- * OrderId
     OrderId,
-    mkOrderId,
-    unOrderId,
 
     -- * OrderItem
     OrderItem,
@@ -31,17 +31,16 @@ module Domain.Order
     -- * Order
     Order,
     mkOrder,
-    orderId,
     orderItems,
   )
 where
 
+import Domain.Id (Id)
 import Domain.Product (ProductId)
 import Domain.Quantity (Quantity, mkQuantity)
 
 data OrderError
-  = InvalidOrderId Int
-  | InvalidQuantity
+  = InvalidQuantity
   | EmptyOrder
   deriving (Eq, Show)
 
@@ -74,46 +73,22 @@ validateQuantity n = case mkQuantity n of
   Left _ -> Left InvalidQuantity
   Right quantity -> Right quantity
 
--- | A positive numeric identifier for an order.
+-- | The identifier of a stored 'Order'.
 --
--- Create values with 'mkOrderId'.
-newtype OrderId = OrderId Int
-  deriving (Eq, Show, Ord)
-
--- | A positive numeric identifier for an order.
---
--- Construct with 'mkOrderId'.
---
--- >>> mkOrderId 3
--- Right (OrderId 3)
--- >>> mkOrderId 0
--- Left (InvalidOrderId 0)
-mkOrderId :: Int -> Either OrderError OrderId
-mkOrderId rawId
-  | rawId <= 0 = Left (InvalidOrderId rawId)
-  | otherwise = Right (OrderId rawId)
-
--- | Extract the numeric value of an 'OrderId'.
-unOrderId :: OrderId -> Int
-unOrderId (OrderId oid) = oid
+-- An alias for @'Id' Order@. Values come from the database layer.
+type OrderId = Id Order
 
 -- | An order containing an identifier and one or more items.
 --
 -- Create values with 'mkOrder'.
-data Order = Order
-  { orderId :: OrderId,
-    orderItems :: [OrderItem]
-  }
+data Order = Order {orderItems :: [OrderItem]}
   deriving (Eq, Show)
 
 -- | Create an order from its raw ID and items.
 --
--- Fails if the ID is not positive or the item list is empty.
-mkOrder :: Int -> [OrderItem] -> Either OrderError Order
-mkOrder rawId rawItems = do
-  oid <- mkOrderId rawId
-  items <- validateItems rawItems
-  pure (Order oid items)
+-- Fails if the item list is empty.
+mkOrder :: [OrderItem] -> Either OrderError Order
+mkOrder rawItems = Order <$> validateItems rawItems
 
 -- | Validate that an order contains at least one item.
 validateItems :: [OrderItem] -> Either OrderError [OrderItem]
