@@ -42,6 +42,7 @@ import Data.Text (Text)
 import Data.Time (UTCTime)
 import Domain.Id (Id)
 import Domain.Money (Money, scaleMoney)
+import Domain.Order (OrderId)
 import Domain.Product (ProductError, validateName)
 import Domain.Quantity (Quantity, QuantityError, mkQuantity)
 
@@ -63,7 +64,6 @@ data ReceiptItem = ReceiptItem
 -- | Errors returned when constructing receipt items or receipts.
 data ReceiptError
   = EmptyReceipt
-  | InvalidTotalPrice
   | ReceiptProductError ProductError
   | ReceiptQuantityError QuantityError
   deriving (Eq, Show)
@@ -85,7 +85,8 @@ type ReceiptId = Id Receipt
 
 -- | A completed receipt with at least one item and its calculated total.
 data Receipt = Receipt
-  { receiptItems :: NonEmpty ReceiptItem,
+  { receiptOrder :: OrderId,
+    receiptItems :: NonEmpty ReceiptItem,
     receiptTotal :: Money,
     receiptDate :: UTCTime
   }
@@ -95,11 +96,11 @@ data Receipt = Receipt
 --
 -- Fails for an empty item list. The total is calculated from the supplied
 -- items.
-mkReceipt :: [ReceiptItem] -> UTCTime -> Either ReceiptError Receipt
-mkReceipt rawItems time = do
+mkReceipt :: OrderId -> [ReceiptItem] -> UTCTime -> Either ReceiptError Receipt
+mkReceipt orderId rawItems time = do
   items <- validateReceiptItems rawItems
   let total = receiptTotalOf items
-  pure (Receipt items total time)
+  pure (Receipt orderId items total time)
 
 -- | Ensure a receipt has at least one item.
 validateReceiptItems :: [ReceiptItem] -> Either ReceiptError (NonEmpty ReceiptItem)
