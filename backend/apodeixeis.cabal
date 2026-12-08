@@ -65,6 +65,8 @@ library
                       Domain.Inventory,
                       Domain.Money,
                       Domain.Quantity,
+                      Domain.Id,
+                      Domain.Id.Internal,
 
 
     -- Modules included in this library but not exported.
