@@ -87,10 +87,8 @@ validateName name
 -- >>> let p = either (error . show) id (mkProduct 1 (T.pack "  algo  ") (money 50))
 -- >>> updatePrice p (money 25)
 -- Right (Product {productId = ProductId 1, productName = "algo", productPrice = Money 2500})
-updatePrice :: Product -> Money -> Either MoneyError Product
-updatePrice prod newPrice
-  | newPrice < mempty = Left NegativeMoney
-  | otherwise = Right $ prod {productPrice = newPrice}
+updatePrice :: Product -> Money -> Product
+updatePrice prod newPrice = prod {productPrice = newPrice}
 
 -- | Change the name of an existing product.
 updateName :: Product -> Text -> Either ProductError Product
