@@ -2,12 +2,12 @@
 -- Module : Domain.Product
 -- Description : Modeling and handling products in a PoS
 --
--- Products in a PoS system carry their product name and price (see "Domain.Money"), along with a unique identifier.
+-- Products in a PoS system carry their product name and price (see
+-- "Domain.Money"). A product's identifier is not part of the product itself:
+-- a stored product is an @'Entity' Product@, which pairs it with its
+-- 'ProductId' (see "Domain.Id").
 --
 -- = Invariant
---
--- A 'ProductId' must be at least 1. The 'ProductId' must be constructed from
--- 'mkProductId'.
 --
 -- Instances of 'Product' can't have empty names. The 'Product'
 -- is constructed from 'mkProduct'.
@@ -23,7 +23,6 @@ module Domain.Product
     mkProduct,
     updatePrice,
     updateName,
-    productId,
     productName,
     productPrice,
     validateName,
@@ -37,7 +36,7 @@ import Data.Map.Strict (Map)
 import Data.Text (Text)
 import Data.Text qualified as T
 import Domain.Id (Id)
-import Domain.Money (Money, MoneyError (..))
+import Domain.Money (Money)
 
 data ProductError
   = EmptyProductName
