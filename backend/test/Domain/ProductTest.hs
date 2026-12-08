@@ -2,33 +2,27 @@
 
 module Domain.ProductTest (spec) where
 
-import Data.Either (isLeft, isRight)
-import Domain.Money (mkMoneyFromPesos)
+import Data.Either (isLeft)
+import Domain.Money (Money, mkMoneyFromPesos)
 import Domain.Product
 import Test.Hspec
 
+expectRight :: (Show e) => Either e a -> a
+expectRight = either (error . ("Invalid test fixture: " ++) . show) id
+
+testPrice :: Money
+testPrice = expectRight (mkMoneyFromPesos 27)
+
 spec :: Spec
 spec = do
-  describe "mkProductId" $ do
-    it "can't be zero" $ do
-      mkProductId 0 `shouldBe` Left (InvalidProductId 0)
-
-    it "can't be negative" $ do
-      let neg = (-67)
-      mkProductId neg `shouldBe` Left (InvalidProductId neg)
-
-  describe "unProductId" $ do
-    it "reverts to raw int" $
-      case mkProductId 67 of
-        Left err -> expectationFailure (show err)
-        Right pid -> unProductId pid `shouldBe` 67
-
   describe "mkProduct" $ do
-    it "creates a valid product" $
-      case mkMoneyFromPesos 27 of
-        Left err -> expectationFailure (show err)
-        Right price ->
-          mkProduct 5 "bread" price `shouldSatisfy` isRight
+    it "creates a product with a trimmed name and the given price" $ do
+      let prod = expectRight (mkProduct "  bread " testPrice)
+      productName prod `shouldBe` "bread"
+      productPrice prod `shouldBe` testPrice
+
+    it "rejects an empty name" $
+      mkProduct "   " testPrice `shouldBe` Left EmptyProductName
 
   describe "validateName" $ do
     it "checks for empty strings" $ do

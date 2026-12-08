@@ -2,17 +2,18 @@ module Domain.InventoryTest (spec) where
 
 import Data.Either (isLeft, isRight)
 import Domain.Inventory
-import Domain.Product (ProductId, mkProductId)
+import Domain.Id.Internal (mkId)
+import Domain.Product (ProductId)
 import Test.Hspec
 
 expectRight :: (Show e) => Either e a -> a
 expectRight = either (error . ("Invalid test fixture: " ++) . show) id
 
 testProductId :: ProductId
-testProductId = expectRight (mkProductId 1)
+testProductId = expectRight (mkId 1)
 
 otherProductId :: ProductId
-otherProductId = expectRight (mkProductId 2)
+otherProductId = expectRight (mkId 2)
 
 spec :: Spec
 spec = do
