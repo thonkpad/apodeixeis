@@ -2,13 +2,11 @@
 
 module Domain.ReceiptTest (spec) where
 
-import Data.Either
 import Data.List.NonEmpty qualified as NE
 import Data.Time (UTCTime (..), fromGregorian, secondsToDiffTime)
 import Domain.Money (Money, centavos, mkMoneyFromPesos)
-import Domain.Order (OrderError (..))
 import Domain.Product (ProductError (..))
-import Domain.Quantity (quantityToInt)
+import Domain.Quantity (QuantityError (..), quantityToInt)
 import Domain.Receipt
 import Test.Hspec
 
@@ -49,32 +47,20 @@ spec = do
 
     it "rejects a zero quantity" $ do
       mkReceiptItem "algo" testMoney 0
-        `shouldBe` Left (ReceiptOrderError InvalidQuantity)
+        `shouldBe` Left (ReceiptQuantityError (NonPositiveQuantity 0))
 
     it "rejects a negative quantity" $ do
       mkReceiptItem "algo" testMoney (-1)
-        `shouldBe` Left (ReceiptOrderError InvalidQuantity)
-
-  describe "mkReceiptId" $ do
-    it "creates a valid ReceiptId" $ do
-      mkReceiptId 1 `shouldSatisfy` isRight
-
-    it "rejects a negative int" $ do
-      mkReceiptId (-1) `shouldBe` Left (InvalidReceiptId (-1))
+        `shouldBe` Left (ReceiptQuantityError (NonPositiveQuantity (-1)))
 
   describe "mkReceipt" $ do
     it "creates a correct receipt" $ do
-      case mkReceipt 3 testReceiptItemList testTime of
+      case mkReceipt testReceiptItemList testTime of
         Left err -> expectationFailure (show err)
         Right receipt -> do
-          receiptId receipt `shouldBe` expectRight (mkReceiptId 3)
           receiptItems receipt `shouldBe` NE.fromList testReceiptItemList
           receiptDate receipt `shouldBe` testTime
           centavos (receiptTotal receipt) `shouldBe` 454500
 
     it "rejects an empty item list" $ do
-      mkReceipt 3 [] testTime `shouldBe` Left EmptyReceipt
-
-    it "rejects a negative receipt id" $ do
-      mkReceipt (-1) testReceiptItemList testTime
-        `shouldBe` Left (InvalidReceiptId (-1))
+      mkReceipt [] testTime `shouldBe` Left EmptyReceipt

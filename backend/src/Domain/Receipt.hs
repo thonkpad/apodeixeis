@@ -7,6 +7,10 @@
 --
 -- Receipts are meant to be printed on a receipt printer
 -- implementing the ESC/POS protocol.
+--
+-- A receipt's identifier is not part of the receipt itself: a stored receipt
+-- is an @'Domain.Id.Entity' Receipt@, which pairs it with its 'ReceiptId'
+-- (see "Domain.Id").
 module Domain.Receipt
   ( -- * Errors
     ReceiptError (..),
@@ -20,12 +24,10 @@ module Domain.Receipt
 
     -- * ReceiptId
     ReceiptId,
-    mkReceiptId,
 
     -- * Receipt
     Receipt,
     mkReceipt,
-    receiptId,
     receiptItems,
     receiptTotal,
     receiptDate,
@@ -38,10 +40,10 @@ import Data.List.NonEmpty (NonEmpty, nonEmpty)
 import Data.Semigroup (sconcat)
 import Data.Text (Text)
 import Data.Time (UTCTime)
+import Domain.Id (Id)
 import Domain.Money (Money, scaleMoney)
-import Domain.Order (OrderError, validateQuantity)
 import Domain.Product (ProductError, validateName)
-import Domain.Quantity (Quantity)
+import Domain.Quantity (Quantity, QuantityError, mkQuantity)
 
 -- | A product name, unit price, and quantity recorded on a receipt.
 --
@@ -58,57 +60,46 @@ data ReceiptItem = ReceiptItem
   }
   deriving (Eq, Show)
 
--- | Errors returned when constructing receipt IDs, items, or receipts.
+-- | Errors returned when constructing receipt items or receipts.
 data ReceiptError
-  = InvalidReceiptId Int
-  | EmptyReceipt
+  = EmptyReceipt
   | InvalidTotalPrice
   | ReceiptProductError ProductError
-  | ReceiptOrderError OrderError
+  | ReceiptQuantityError QuantityError
   deriving (Eq, Show)
 
 -- | Create a receipt item, validating its product name and quantity.
 --
--- Returns a wrapped product or order validation error if either is invalid.
+-- Returns a wrapped product or quantity validation error if either is
+-- invalid.
 mkReceiptItem :: Text -> Money -> Int -> Either ReceiptError ReceiptItem
 mkReceiptItem rawName price rawQty = do
   name <- first ReceiptProductError (validateName rawName)
-  qty <- first ReceiptOrderError (validateQuantity rawQty)
+  qty <- first ReceiptQuantityError (mkQuantity rawQty)
   pure (ReceiptItem name price qty)
 
--- | A non-negative numeric identifier for a receipt.
+-- | The identifier of a stored 'Receipt'.
 --
--- Construct values with 'mkReceiptId'.
-newtype ReceiptId = ReceiptId Int
-  deriving (Eq, Show, Ord)
-
--- | Create a 'ReceiptId' from a raw 'Int'.
---
--- Returns 'InvalidReceiptId' if the value is negative; zero is allowed.
-mkReceiptId :: Int -> Either ReceiptError ReceiptId
-mkReceiptId i
-  | i < 0 = Left (InvalidReceiptId i)
-  | otherwise = Right (ReceiptId i)
+-- An alias for @'Id' Receipt@. Values come from the database layer.
+type ReceiptId = Id Receipt
 
 -- | A completed receipt with at least one item and its calculated total.
 data Receipt = Receipt
-  { receiptId :: ReceiptId,
-    receiptItems :: NonEmpty ReceiptItem,
+  { receiptItems :: NonEmpty ReceiptItem,
     receiptTotal :: Money,
     receiptDate :: UTCTime
   }
   deriving (Eq, Show)
 
--- | Create a receipt from its ID, items, and purchase time.
+-- | Create a receipt from its items and purchase time.
 --
--- Fails for a negative ID or an empty item list. The total is calculated
--- from the supplied items.
-mkReceipt :: Int -> [ReceiptItem] -> UTCTime -> Either ReceiptError Receipt
-mkReceipt rawId rawItems time = do
-  rid <- mkReceiptId rawId
+-- Fails for an empty item list. The total is calculated from the supplied
+-- items.
+mkReceipt :: [ReceiptItem] -> UTCTime -> Either ReceiptError Receipt
+mkReceipt rawItems time = do
   items <- validateReceiptItems rawItems
   let total = receiptTotalOf items
-  pure (Receipt rid items total time)
+  pure (Receipt items total time)
 
 -- | Ensure a receipt has at least one item.
 validateReceiptItems :: [ReceiptItem] -> Either ReceiptError (NonEmpty ReceiptItem)
