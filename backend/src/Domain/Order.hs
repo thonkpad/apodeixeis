@@ -35,6 +35,7 @@ module Domain.Order
   )
 where
 
+import Data.List.NonEmpty (NonEmpty, nonEmpty)
 import Domain.Id (Id)
 import Domain.Product (ProductId)
 import Domain.Quantity (Quantity, mkQuantity)
@@ -81,16 +82,11 @@ type OrderId = Id Order
 -- | An order containing an identifier and one or more items.
 --
 -- Create values with 'mkOrder'.
-data Order = Order {orderItems :: [OrderItem]}
+newtype Order = Order {orderItems :: NonEmpty OrderItem}
   deriving (Eq, Show)
 
 -- | Create an order from its raw ID and items.
 --
 -- Fails if the item list is empty.
 mkOrder :: [OrderItem] -> Either OrderError Order
-mkOrder rawItems = Order <$> validateItems rawItems
-
--- | Validate that an order contains at least one item.
-validateItems :: [OrderItem] -> Either OrderError [OrderItem]
-validateItems [] = Left EmptyOrder
-validateItems items = Right items
+mkOrder = maybe (Left EmptyOrder) (Right . Order) . nonEmpty
