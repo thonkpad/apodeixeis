@@ -17,8 +17,6 @@ module Domain.Product
 
     -- * ProductId
     ProductId,
-    mkProductId,
-    unProductId,
 
     -- * Product
     Product,
@@ -38,45 +36,24 @@ where
 import Data.Map.Strict (Map)
 import Data.Text (Text)
 import Data.Text qualified as T
+import Domain.Id (Id)
 import Domain.Money (Money, MoneyError (..))
 
 data ProductError
-  = InvalidProductId Int
-  | EmptyProductName
+  = EmptyProductName
   deriving (Eq, Show)
 
--- | A positive number identifier for a product.
+-- | The identifier of a stored 'Product'.
 --
--- Not created directly by hand. Use 'mkProductId'
-newtype ProductId = ProductId Int
-  deriving (Eq, Show, Ord)
-
--- | Create a 'ProductId' from a raw 'Int'
---
--- Returns 'InvalidProduct n' if n <= 0.
---
--- This normally isn't used directly but is instead part of
--- the validation process of 'mkProduct'.
---
--- >>> mkProductId 3
--- Right (ProductId 3)
--- >>> mkProductId (-3)
--- Left (InvalidProductId (-3))
-mkProductId :: Int -> Either ProductError ProductId
-mkProductId n
-  | n > 0 = Right (ProductId n)
-  | otherwise = Left (InvalidProductId n)
-
--- | Extracts a 'ProductId' number back to 'Int'.
-unProductId :: ProductId -> Int
-unProductId (ProductId n) = n
+-- An alias for @'Id' Product@, so other modules can keep writing
+-- 'ProductId'. Values come from the database layer.
+type ProductId = Id Product
 
 -- | A 'Product' is represented by its product ID, name, and price.
 --
 -- Use 'mkProduct' to create instances of the type.
 data Product = Product
-  { productId :: ProductId,
-    productName :: Text,
+  { productName :: Text,
     productPrice :: Money
   }
   deriving (Show, Eq)
@@ -89,11 +66,10 @@ data Product = Product
 -- Right (Product {productId = ProductId 1, productName = "algo", productPrice = Money 5000})
 -- >>> mkProduct 1 (T.pack "") (money 50)
 -- Left EmptyProductName
-mkProduct :: Int -> Text -> Money -> Either ProductError Product
-mkProduct rawId rawName price = do
-  pid <- mkProductId rawId
+mkProduct :: Text -> Money -> Either ProductError Product
+mkProduct rawName price = do
   name <- validateName rawName
-  pure (Product pid name price)
+  pure (Product name price)
 
 -- | Trims any trailing whitespaces and returns the trimmed
 -- text.
