@@ -79,13 +79,13 @@ validateQuantity n = case mkQuantity n of
 -- An alias for @'Id' Order@. Values come from the database layer.
 type OrderId = Id Order
 
--- | An order containing an identifier and one or more items.
+-- | An order containing one or more items.
 --
 -- Create values with 'mkOrder'.
 newtype Order = Order {orderItems :: NonEmpty OrderItem}
   deriving (Eq, Show)
 
--- | Create an order from its raw ID and items.
+-- | Create an order from its items.
 --
 -- Fails if the item list is empty.
 mkOrder :: [OrderItem] -> Either OrderError Order

@@ -48,7 +48,10 @@ data ProductError
 -- 'ProductId'. Values come from the database layer.
 type ProductId = Id Product
 
--- | A 'Product' is represented by its product ID, name, and price.
+-- | A 'Product' is represented by its name and price.
+--
+-- It has no identifier of its own; a stored product is an
+-- @'Domain.Id.Entity' Product@.
 --
 -- Use 'mkProduct' to create instances of the type.
 data Product = Product
@@ -57,23 +60,22 @@ data Product = Product
   }
   deriving (Show, Eq)
 
--- | Takes an int, text, and 'Money' instance to create a 'Product'.
+-- | Takes a name and a 'Money' price to create a 'Product'.
 --
--- The inputs are validated through 'mkProductId' and 'validateName'.
+-- The name is validated through 'validateName'.
 --
--- >>> mkProduct 1 (T.pack "  algo  ") (money 50)
--- Right (Product {productId = ProductId 1, productName = "algo", productPrice = Money 5000})
--- >>> mkProduct 1 (T.pack "") (money 50)
+-- >>> mkProduct (T.pack "  algo  ") (money 50)
+-- Right (Product {productName = "algo", productPrice = Money 5000})
+-- >>> mkProduct (T.pack "") (money 50)
 -- Left EmptyProductName
 mkProduct :: Text -> Money -> Either ProductError Product
 mkProduct rawName price = do
   name <- validateName rawName
   pure (Product name price)
 
--- | Trims any trailing whitespaces and returns the trimmed
--- text.
+-- | Trims leading and trailing whitespace and returns the trimmed text.
 --
--- But returns 'EmptyProductName' if text is empty.
+-- Returns 'EmptyProductName' if nothing is left after trimming.
 validateName :: Text -> Either ProductError Text
 validateName name
   | T.null trimmed = Left EmptyProductName
@@ -83,9 +85,9 @@ validateName name
 
 -- | Change the price of an existing product.
 --
--- >>> let p = either (error . show) id (mkProduct 1 (T.pack "  algo  ") (money 50))
+-- >>> let p = either (error . show) id (mkProduct (T.pack "  algo  ") (money 50))
 -- >>> updatePrice p (money 25)
--- Right (Product {productId = ProductId 1, productName = "algo", productPrice = Money 2500})
+-- Product {productName = "algo", productPrice = Money 2500}
 updatePrice :: Product -> Money -> Product
 updatePrice prod newPrice = prod {productPrice = newPrice}
 
@@ -93,6 +95,7 @@ updatePrice prod newPrice = prod {productPrice = newPrice}
 updateName :: Product -> Text -> Either ProductError Product
 updateName prod newName = (\name -> prod {productName = name}) <$> validateName newName
 
+-- | Products keyed by their identifier.
 type ProductCatalog = Map ProductId Product
 
 -- $setup
