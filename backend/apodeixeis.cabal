@@ -67,6 +67,7 @@ library
                       Domain.Quantity,
                       Domain.Id,
                       Domain.Id.Internal,
+                      Domain.Payment
 
 
     -- Modules included in this library but not exported.
