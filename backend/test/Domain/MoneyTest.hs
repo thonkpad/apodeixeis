@@ -32,3 +32,18 @@ spec = do
       let money = expectRight (mkMoneyFromCentavos 2499)
           quantity = expectRight (mkQuantity 3)
       centavos (scaleMoney quantity money) `shouldBe` 7497
+
+  describe "subtractMoney" $ do
+    it "subtracts the second amount from the first" $ do
+      let a = expectRight (mkMoneyFromPesos 5)
+          b = expectRight (mkMoneyFromPesos 2)
+      centavos <$> subtractMoney a b `shouldBe` Just 300
+
+    it "returns zero for equal amounts" $ do
+      let a = expectRight (mkMoneyFromPesos 5)
+      centavos <$> subtractMoney a a `shouldBe` Just 0
+
+    it "rejects a result below zero" $ do
+      let a = expectRight (mkMoneyFromPesos 2)
+          b = expectRight (mkMoneyFromPesos 5)
+      subtractMoney a b `shouldBe` Nothing

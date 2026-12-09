@@ -34,6 +34,7 @@ module Domain.Money
     -- * Utils
     centavos,
     scaleMoney,
+    subtractMoney,
   )
 where
 
@@ -101,3 +102,18 @@ centavos (Money amount) = amount
 scaleMoney :: Quantity -> Money -> Money
 scaleMoney quantity (Money amount) =
   Money (toInteger (quantityToInt quantity) * amount)
+
+-- | Subtract the second amount from the first.
+--
+-- Returns 'Nothing' if the second amount is larger, since the result would be
+-- negative.
+--
+-- >>> fmap centavos <$> (subtractMoney <$> mkMoneyFromPesos 5 <*> mkMoneyFromPesos 2)
+-- Right (Just 300)
+--
+-- >>> subtractMoney <$> mkMoneyFromPesos 2 <*> mkMoneyFromPesos 5
+-- Right Nothing
+subtractMoney :: Money -> Money -> Maybe Money
+subtractMoney (Money a) (Money b)
+  | a >= b = Just (Money (a - b))
+  | otherwise = Nothing

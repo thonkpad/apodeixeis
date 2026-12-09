@@ -4,6 +4,7 @@ import Domain.IdTest qualified as IdTest
 import Domain.InventoryTest qualified as InventoryTest
 import Domain.MoneyTest qualified as MoneyTest
 import Domain.OrderTest qualified as OrderTest
+import Domain.PaymentTest qualified as PaymentTest
 import Domain.ProductTest qualified as ProductTest
 import Domain.QuantityTest qualified as QuantityTest
 import Domain.ReceiptTest qualified as ReceiptTest
@@ -19,5 +20,6 @@ main = do
   quantity <- testSpec "Quantity" QuantityTest.spec
   inventory <- testSpec "Inventory" InventoryTest.spec
   ids <- testSpec "Id" IdTest.spec
+  payment <- testSpec "Payment" PaymentTest.spec
   defaultMain
-    (testGroup "Domain" [money, prod, order, receipt, quantity, inventory, ids])
+    (testGroup "Domain" [money, prod, order, receipt, quantity, inventory, ids, payment])
