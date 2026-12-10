@@ -67,7 +67,9 @@ library
                       Domain.Quantity,
                       Domain.Id,
                       Domain.Id.Internal,
-                      Domain.Payment
+                      Domain.Payment,
+                      Domain.Discount,
+                      Domain.Percent
 
 
     -- Modules included in this library but not exported.

@@ -35,10 +35,12 @@ module Domain.Money
     centavos,
     scaleMoney,
     subtractMoney,
+    percentOf,
   )
 where
 
 import Data.Monoid (Sum (..))
+import Domain.Percent (Percent, percentToInt)
 import Domain.Quantity
 
 -- | A non-negative amount of money, stored as an integer number of centavos.
@@ -117,3 +119,15 @@ subtractMoney :: Money -> Money -> Maybe Money
 subtractMoney (Money a) (Money b)
   | a >= b = Just (Money (a - b))
   | otherwise = Nothing
+
+-- | Take a percentage of an amount, rounding half a centavo up.
+--
+-- Because a 'Percent' is at most 100, the result is never larger than the
+-- original amount.
+--
+-- >>> let p = either (error . show) id (mkPercent 20)
+-- >>> fmap (centavos . percentOf p) (mkMoneyFromCentavos 3333)
+-- Right 667
+percentOf :: Percent -> Money -> Money
+percentOf percent (Money amount) =
+  Money ((amount * toInteger (percentToInt percent) + 50) `div` 100)
