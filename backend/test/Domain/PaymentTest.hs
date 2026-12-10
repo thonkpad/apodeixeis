@@ -3,9 +3,11 @@
 module Domain.PaymentTest (spec) where
 
 import Data.Time (UTCTime (..), fromGregorian, secondsToDiffTime)
+import Domain.Discount (Discount (..), DiscountAmount (..), DiscountReason (..))
 import Domain.Id.Internal (mkId)
 import Domain.Money (Money, centavos, mkMoneyFromCentavos, mkMoneyFromPesos)
 import Domain.Payment
+import Domain.Percent (mkPercent)
 import Domain.Receipt (Receipt, mkReceipt, mkReceiptItem)
 import Test.Hspec
 
@@ -15,16 +17,21 @@ expectRight = either (error . ("Invalid test fixture: " ++) . show) id
 pesos :: Integer -> Money
 pesos = expectRight . mkMoneyFromPesos
 
--- | A receipt whose total is 425 pesos (3 x 75 + 1 x 200).
-testReceipt :: Receipt
-testReceipt =
+-- | A receipt whose subtotal is 425 pesos (3 x 75 + 1 x 200).
+receiptWith :: Maybe Discount -> Receipt
+receiptWith discount =
   expectRight $
     mkReceipt
       (expectRight (mkId 1))
       [ expectRight (mkReceiptItem "kape" (pesos 75) 3),
         expectRight (mkReceiptItem "ensaymada" (pesos 200) 1)
       ]
+      discount
       (UTCTime (fromGregorian 2025 12 1) (secondsToDiffTime 12 * 60 * 60))
+
+-- | A receipt with no discount, so its total is 425 pesos.
+testReceipt :: Receipt
+testReceipt = receiptWith Nothing
 
 spec :: Spec
 spec = do
@@ -72,6 +79,16 @@ spec = do
       let short = expectRight (mkMoneyFromCentavos 42499)
       payCash testReceipt short
         `shouldBe` Left (InsufficientCash (pesos 425) short)
+
+    it "checks cash against the discounted total" $ do
+      -- 20% off 425 is 340 due
+      let discount = Discount (PercentOff (expectRight (mkPercent 20))) (Promo "test")
+          receipt = receiptWith (Just discount)
+      case payCash receipt (pesos 400) of
+        Right (CashPayment _ change) -> change `shouldBe` pesos 60
+        other -> expectationFailure (show other)
+      payCash receipt (pesos 339)
+        `shouldBe` Left (InsufficientCash (pesos 340) (pesos 339))
 
     it "rejects zero cash" $ do
       payCash testReceipt (pesos 0)

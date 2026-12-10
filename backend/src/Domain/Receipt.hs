@@ -3,8 +3,17 @@
 -- Description : Modeling receipts for completed orders
 --
 -- A 'Receipt' records the order it was issued for, the purchased items, their
--- prices, the total, and the time of purchase. Its total is calculated from
--- its items.
+-- prices, any discount, the totals, and the time of purchase.
+--
+-- = Totals
+--
+-- * 'receiptSubtotal' is the sum of the line totals.
+-- * 'receiptDiscountAmount' is how much the discount took off (zero when
+--   there is no discount).
+-- * 'receiptTotal' is the subtotal minus the discount: the amount due, which
+--   "Domain.Payment" checks payments against.
+--
+-- All three are calculated by 'mkReceipt', so they always agree.
 --
 -- Receipts are meant to be printed on a receipt printer
 -- implementing the ESC/POS protocol.
@@ -31,6 +40,9 @@ module Domain.Receipt
     mkReceipt,
     receiptOrder,
     receiptItems,
+    receiptSubtotal,
+    receiptDiscount,
+    receiptDiscountAmount,
     receiptTotal,
     receiptDate,
     lineTotal,
@@ -42,6 +54,7 @@ import Data.List.NonEmpty (NonEmpty, nonEmpty)
 import Data.Semigroup (sconcat)
 import Data.Text (Text)
 import Data.Time (UTCTime)
+import Domain.Discount (Discount, DiscountError, applyDiscount, discountAmount)
 import Domain.Id (Id)
 import Domain.Money (Money, scaleMoney)
 import Domain.Order (OrderId)
@@ -68,6 +81,7 @@ data ReceiptError
   = EmptyReceipt
   | ReceiptProductError ProductError
   | ReceiptQuantityError QuantityError
+  | ReceiptDiscountError DiscountError
   deriving (Eq, Show)
 
 -- | Create a receipt item, validating its product name and quantity.
@@ -85,24 +99,48 @@ mkReceiptItem rawName price rawQty = do
 -- An alias for @'Id' Receipt@. Values come from the database layer.
 type ReceiptId = Id Receipt
 
--- | A completed receipt with at least one item and its calculated total.
+-- | A completed receipt with at least one item, an optional discount, and
+-- its calculated totals.
 data Receipt = Receipt
   { receiptOrder :: OrderId,
     receiptItems :: NonEmpty ReceiptItem,
+    -- | Sum of the line totals, before any discount.
+    receiptSubtotal :: Money,
+    -- | The discount applied, if any.
+    receiptDiscount :: Maybe Discount,
+    -- | How much the discount took off; zero when there is none.
+    receiptDiscountAmount :: Money,
+    -- | The subtotal minus the discount: the amount due.
     receiptTotal :: Money,
     receiptDate :: UTCTime
   }
   deriving (Eq, Show)
 
--- | Create a receipt for a stored order from its items and purchase time.
+-- | Create a receipt for a stored order from its items, an optional
+-- discount, and the purchase time.
 --
--- Fails for an empty item list. The total is calculated from the supplied
--- items.
-mkReceipt :: OrderId -> [ReceiptItem] -> UTCTime -> Either ReceiptError Receipt
-mkReceipt orderId rawItems time = do
+-- The subtotal is calculated from the supplied items, and the discount is
+-- applied to it. Fails with 'EmptyReceipt' for an empty item list, or with a
+-- wrapped 'DiscountError' if the discount is larger than the subtotal.
+mkReceipt ::
+  OrderId ->
+  [ReceiptItem] ->
+  Maybe Discount ->
+  UTCTime ->
+  Either ReceiptError Receipt
+mkReceipt orderId rawItems discount time = do
   items <- validateReceiptItems rawItems
-  let total = receiptTotalOf items
-  pure (Receipt orderId items total time)
+  let subtotal = receiptTotalOf items
+  (off, total) <- first ReceiptDiscountError (discountTotals discount subtotal)
+  pure (Receipt orderId items subtotal discount off total time)
+
+-- | The amount taken off and the discounted total for a subtotal.
+--
+-- With no discount, nothing is taken off and the total is the subtotal.
+discountTotals :: Maybe Discount -> Money -> Either DiscountError (Money, Money)
+discountTotals Nothing subtotal = Right (mempty, subtotal)
+discountTotals (Just discount) subtotal =
+  (,) <$> discountAmount discount subtotal <*> applyDiscount discount subtotal
 
 -- | Ensure a receipt has at least one item.
 validateReceiptItems :: [ReceiptItem] -> Either ReceiptError (NonEmpty ReceiptItem)

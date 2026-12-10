@@ -4,8 +4,15 @@ module Domain.ReceiptTest (spec) where
 
 import Data.List.NonEmpty qualified as NE
 import Data.Time (UTCTime (..), fromGregorian, secondsToDiffTime)
+import Domain.Discount
+  ( Discount (..),
+    DiscountAmount (..),
+    DiscountError (..),
+    DiscountReason (..),
+  )
 import Domain.Id.Internal (mkId)
 import Domain.Money (Money, centavos, mkMoneyFromPesos)
+import Domain.Percent (mkPercent)
 import Domain.Order (OrderId)
 import Domain.Product (ProductError (..))
 import Domain.Quantity (QuantityError (..), quantityToInt)
@@ -60,13 +67,44 @@ spec = do
 
   describe "mkReceipt" $ do
     it "creates a correct receipt" $ do
-      case mkReceipt testOrderId testReceiptItemList testTime of
+      case mkReceipt testOrderId testReceiptItemList Nothing testTime of
         Left err -> expectationFailure (show err)
         Right receipt -> do
           receiptOrder receipt `shouldBe` testOrderId
           receiptItems receipt `shouldBe` NE.fromList testReceiptItemList
           receiptDate receipt `shouldBe` testTime
+          receiptDiscount receipt `shouldBe` Nothing
+          centavos (receiptSubtotal receipt) `shouldBe` 454500
+          centavos (receiptDiscountAmount receipt) `shouldBe` 0
           centavos (receiptTotal receipt) `shouldBe` 454500
 
     it "rejects an empty item list" $ do
-      mkReceipt testOrderId [] testTime `shouldBe` Left EmptyReceipt
+      mkReceipt testOrderId [] Nothing testTime `shouldBe` Left EmptyReceipt
+
+    it "applies a percentage discount" $ do
+      let discount =
+            Discount
+              (PercentOff (expectRight (mkPercent 20)))
+              (Promo "holiday")
+      case mkReceipt testOrderId testReceiptItemList (Just discount) testTime of
+        Left err -> expectationFailure (show err)
+        Right receipt -> do
+          receiptDiscount receipt `shouldBe` Just discount
+          centavos (receiptSubtotal receipt) `shouldBe` 454500
+          centavos (receiptDiscountAmount receipt) `shouldBe` 90900
+          centavos (receiptTotal receipt) `shouldBe` 363600
+
+    it "applies a fixed discount" $ do
+      let discount = Discount (AmountOff testMoney) (Manual "regular")
+      case mkReceipt testOrderId testReceiptItemList (Just discount) testTime of
+        Left err -> expectationFailure (show err)
+        Right receipt -> do
+          receiptDiscountAmount receipt `shouldBe` testMoney
+          centavos (receiptTotal receipt) `shouldBe` 454500 - 6700
+
+    it "rejects a discount larger than the subtotal" $ do
+      let items = [expectRight (mkReceiptItem "algo" testMoney 1)]
+          discount = Discount (AmountOff testMoney1) (Manual "too much")
+      mkReceipt testOrderId items (Just discount) testTime
+        `shouldBe` Left
+          (ReceiptDiscountError (DiscountExceedsSubtotal testMoney testMoney1))
