@@ -129,7 +129,8 @@ test-suite apodeixeis-test
                    Domain.QuantityTest,
                    Domain.InventoryTest,
                    Domain.IdTest,
-                   Domain.PaymentTest
+                   Domain.PaymentTest,
+                   Domain.DiscountTest
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:
